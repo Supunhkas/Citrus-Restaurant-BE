@@ -22,6 +22,7 @@ import { UsersService } from '../users/users.service';
 import { PaymentsService } from '../payments/payments.service';
 import { MenuService } from '../menu/menu.service';
 import { EventBusService } from 'src/common/utils/event-bus.service';
+import { SettingsService } from '../settings/settings.service';
 
 @Injectable()
 export class OrdersService implements OnModuleInit {
@@ -37,6 +38,7 @@ export class OrdersService implements OnModuleInit {
     private readonly menuService: MenuService,
     private readonly eventBusService: EventBusService,
     private readonly configService: ConfigService,
+    private readonly settingsService: SettingsService,
   ) {}
 
   onModuleInit() {
@@ -111,13 +113,14 @@ export class OrdersService implements OnModuleInit {
       unknown
     >
   > {
-    const bypassEnabled = this.configService.get<boolean>(
-      'payments.pickupBypassEnabled',
-    );
+    // "Pay at counter" mode: when online payment is switched off in the
+    // admin Settings, orders skip Stripe entirely and go straight to the
+    // kitchen queue; the customer pays when collecting.
+    const settings = await this.settingsService.get();
+    const bypassEnabled = !settings.pickup.onlinePaymentEnabled;
 
-    // Payment is mandatory — reject before doing any price verification or
-    // writing an order to the database if Stripe is not configured. Skipped
-    // entirely while payments.pickupBypassEnabled is on.
+    // When online payment is on it is mandatory — reject before doing any
+    // price verification or writing an order if Stripe is not configured.
     if (!bypassEnabled && !this.paymentsService.isInitialized) {
       throw new ServiceUnavailableException(
         'Online payment is currently unavailable. Please try again later.',
@@ -125,8 +128,8 @@ export class OrdersService implements OnModuleInit {
     }
 
     // Re-fetch menu prices server-side to prevent client-supplied price manipulation
-    const TAX_RATE =
-      this.configService.get<number>('orders.taxRate') ?? 0.1;
+    // GST stays an env/config value: the cart computes the same 10% client-side.
+    const TAX_RATE = this.configService.get<number>('orders.taxRate') ?? 0.1;
     let verifiedSubtotal = 0;
 
     const verifiedItems = await Promise.all(

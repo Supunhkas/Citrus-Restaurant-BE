@@ -110,6 +110,21 @@ Admin-only endpoints additionally require `role: admin` on the JWT payload.
 
 ---
 
+## Settings
+
+| Method | Path | Auth | Description |
+|--------|------|------|-------------|
+| GET | `/settings` | Public | Opening hours, closed dates, buffet prices, reservation rules, pickup payment mode, notices |
+| GET | `/settings/admin` | Admin | Same document, for the admin editor |
+| PATCH | `/settings/admin` | Admin | Replace one or more sections: `openingHours`, `closedDates`, `buffet`, `reservations`, `pickup`, `notices` |
+
+Validation: times are `HH:mm`; each session needs `open < close` and
+`open ≤ lastSeating ≤ close`; each weekday appears once. Enabling
+`pickup.onlinePaymentEnabled` or `reservations.depositEnabled` is rejected
+when Stripe is not configured.
+
+---
+
 ## Dashboard (Admin)
 
 | Method | Path | Auth | Description |

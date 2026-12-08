@@ -50,19 +50,17 @@ export default () => ({
     name: process.env.APP_NAME || 'Citrus Restaurant',
     url: process.env.APP_URL || 'http://localhost:3000',
   },
+  // reservation.* are seed defaults only: read once, the first time the restaurant_settings
+  // document is created. After that, opening hours, buffet prices, deposits,
+  // and pickup payment mode are managed from the admin Settings page
+  // (see src/modules/settings).
   reservation: {
-    buffetPricePerHead: parseInt(process.env.BUFFET_PRICE_PER_HEAD, 10) || 35,
     depositThreshold:
       parseInt(process.env.RESERVATION_DEPOSIT_THRESHOLD, 10) || 4,
     depositAmount: parseInt(process.env.RESERVATION_DEPOSIT_AMOUNT, 10) || 30,
   },
   orders: {
     taxRate: Number(process.env.ORDER_TAX_RATE) || 0.1,
-  },
-  payments: {
-    pickupBypassEnabled: process.env.PICKUP_PAYMENT_BYPASS === 'true',
-    reservationBypassEnabled:
-      process.env.RESERVATION_PAYMENT_BYPASS === 'true',
   },
   security: {
     helmet: {

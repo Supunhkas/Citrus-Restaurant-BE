@@ -122,7 +122,18 @@ Frontend admin listens via `useSocketNotifications()` hook.
 
 1. Guest selects BUFFET type on reservation form
 2. Frontend sends `type: 'BUFFET'` in request body
-3. Backend computes `pricePerPerson` from `BUFFET_PRICE_PER_HEAD` env var
-4. `buffetTotal = guests × pricePerPerson` stored on reservation
-5. Stripe session created for full `buffetTotal` amount (always required)
-6. Guest pays → webhook updates status → admin sees CONFIRMED buffet booking
+3. Backend checks the date/time against opening hours in `RestaurantSettings`
+   (closed days, closed dates, session open → last seating)
+4. `pricePerPerson` = buffet regular price, or a day + session override
+   (e.g. Saturday Dinner) from `RestaurantSettings.buffet`
+5. `buffetTotal = guests × pricePerPerson` stored on reservation; paid at the restaurant
+6. A Stripe deposit is only taken if `reservations.depositEnabled` is on and
+   guests exceed `reservations.depositThreshold`
+
+## Restaurant Settings
+
+A single `restaurant_settings` document (key `default`) holds opening hours,
+closed dates, buffet prices, deposit/capacity rules, pickup payment mode and
+customer-facing notices. It is seeded on first boot
+(`settings.defaults.ts`), cached in memory by `SettingsService`, and edited
+via `PATCH /settings/admin` from the admin Settings page.

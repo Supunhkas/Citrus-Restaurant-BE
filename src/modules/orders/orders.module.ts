@@ -10,6 +10,7 @@ import { NotificationsModule } from '../notifications/notifications.module';
 import { UsersModule } from '../users/users.module';
 import { PaymentsModule } from '../payments/payments.module';
 import { MenuModule } from '../menu/menu.module';
+import { SettingsModule } from '../settings/settings.module';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { MenuModule } from '../menu/menu.module';
     UsersModule,
     PaymentsModule,
     MenuModule,
+    SettingsModule,
   ],
   controllers: [OrdersController, OrdersAdminController],
   providers: [OrdersService],

@@ -11,6 +11,7 @@ import { ReservationController } from './reservation.controller';
 import { Counter, CounterSchema } from 'src/schema/counter/counter.schema';
 import { NotificationsModule } from '../notifications/notifications.module';
 import { PaymentsModule } from '../payments/payments.module';
+import { SettingsModule } from '../settings/settings.module';
 
 @Module({
   imports: [
@@ -22,6 +23,7 @@ import { PaymentsModule } from '../payments/payments.module';
     ]),
     NotificationsModule,
     PaymentsModule,
+    SettingsModule,
   ],
   controllers: [ReservationController],
   providers: [ReservationService],
