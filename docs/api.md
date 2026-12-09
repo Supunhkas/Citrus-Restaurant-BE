@@ -114,9 +114,9 @@ Admin-only endpoints additionally require `role: admin` on the JWT payload.
 
 | Method | Path | Auth | Description |
 |--------|------|------|-------------|
-| GET | `/settings` | Public | Opening hours, closed dates, buffet prices, reservation rules, pickup payment mode, notices |
+| GET | `/settings` | Public | Opening hours, closed dates, buffet prices, reservation rules, pickup payment mode, notices, contact details, links, platform ratings |
 | GET | `/settings/admin` | Admin | Same document, for the admin editor |
-| PATCH | `/settings/admin` | Admin | Replace one or more sections: `openingHours`, `closedDates`, `buffet`, `reservations`, `pickup`, `notices` |
+| PATCH | `/settings/admin` | Admin | Replace one or more sections: `openingHours`, `closedDates`, `buffet`, `reservations`, `pickup`, `notices`, `contact`, `links`, `platforms` |
 
 Validation: times are `HH:mm`; each session needs `open < close` and
 `open ≤ lastSeating ≤ close`; each weekday appears once. Enabling

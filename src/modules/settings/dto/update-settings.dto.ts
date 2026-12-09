@@ -3,6 +3,7 @@ import {
   ArrayMaxSize,
   IsArray,
   IsBoolean,
+  IsDefined,
   IsInt,
   IsNumber,
   IsOptional,
@@ -151,6 +152,93 @@ export class NoticeSettingsDto {
   reservationPolicies: string[];
 }
 
+const OPTIONAL_URL = /^$|^https?:\/\/\S+$/;
+const OPTIONAL_URL_MSG = 'must be empty or a full link starting with http:// or https://';
+const OPTIONAL_EMAIL = /^$|^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export class ContactSettingsDto {
+  @IsString()
+  @MaxLength(40)
+  phone: string;
+
+  @Matches(OPTIONAL_EMAIL, { message: 'email must be empty or a valid email address' })
+  @MaxLength(120)
+  email: string;
+
+  @IsString()
+  @MaxLength(120)
+  street: string;
+
+  @IsString()
+  @MaxLength(80)
+  suburb: string;
+
+  @IsString()
+  @MaxLength(20)
+  state: string;
+
+  @IsString()
+  @MaxLength(10)
+  postcode: string;
+}
+
+export class LinkSettingsDto {
+  @Matches(OPTIONAL_URL, { message: `instagram ${OPTIONAL_URL_MSG}` })
+  @MaxLength(500)
+  instagram: string;
+
+  @Matches(OPTIONAL_URL, { message: `facebook ${OPTIONAL_URL_MSG}` })
+  @MaxLength(500)
+  facebook: string;
+
+  @Matches(OPTIONAL_URL, { message: `doordash ${OPTIONAL_URL_MSG}` })
+  @MaxLength(500)
+  doordash: string;
+
+  @Matches(OPTIONAL_URL, { message: `ubereats ${OPTIONAL_URL_MSG}` })
+  @MaxLength(500)
+  ubereats: string;
+
+  @Matches(OPTIONAL_URL, { message: `googleReviews ${OPTIONAL_URL_MSG}` })
+  @MaxLength(500)
+  googleReviews: string;
+
+  @Matches(OPTIONAL_URL, { message: `googleMaps ${OPTIONAL_URL_MSG}` })
+  @MaxLength(500)
+  googleMaps: string;
+}
+
+export class PlatformStatDto {
+  @IsString()
+  @MaxLength(20)
+  rating: string;
+
+  @IsString()
+  @MaxLength(20)
+  reviews: string;
+
+  @IsString()
+  @MaxLength(30)
+  deliveryTime: string;
+}
+
+export class PlatformSettingsDto {
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => PlatformStatDto)
+  doordash: PlatformStatDto;
+
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => PlatformStatDto)
+  ubereats: PlatformStatDto;
+
+  @IsDefined()
+  @ValidateNested()
+  @Type(() => PlatformStatDto)
+  google: PlatformStatDto;
+}
+
 /**
  * Every section is optional; a section that is sent replaces the stored
  * section entirely, so each one must be complete and valid on its own.
@@ -191,4 +279,19 @@ export class UpdateSettingsDto {
   @ValidateNested()
   @Type(() => NoticeSettingsDto)
   notices?: NoticeSettingsDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => ContactSettingsDto)
+  contact?: ContactSettingsDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => LinkSettingsDto)
+  links?: LinkSettingsDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => PlatformSettingsDto)
+  platforms?: PlatformSettingsDto;
 }

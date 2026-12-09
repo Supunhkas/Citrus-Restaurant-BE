@@ -59,5 +59,29 @@ export function buildDefaultSettings(env: {
         'Place your order online and pay at the counter when you collect it.',
       reservationPolicies: ['15-minute grace period', '2-hour cancellation notice'],
     },
+    // These mirror what used to be hardcoded across the website. The phone
+    // is the real one used across the site; the email is still a placeholder — update it in Admin → Settings → Contact & Links.
+    contact: {
+      phone: '(03) 7012 7601',
+      email: 'abcd@citrus.com.au',
+      street: '252 St Georges Rd',
+      suburb: 'Fitzroy North',
+      state: 'VIC',
+      postcode: '3068',
+    },
+    links: {
+      instagram: 'https://instagram.com/citrusfitzroynorth',
+      facebook: 'https://facebook.com/citrusfitzroy',
+      doordash:
+        'https://www.doordash.com/en/store/citrus-gate-fitzroy-north-676271',
+      ubereats: 'https://www.ubereats.com',
+      googleReviews: '',
+      googleMaps: '',
+    },
+    platforms: {
+      doordash: { rating: '4.7', reviews: '200+', deliveryTime: '25-35 mins' },
+      ubereats: { rating: '4.8', reviews: '1500+', deliveryTime: '20-30 mins' },
+      google: { rating: '4.7', reviews: '800+', deliveryTime: '' },
+    },
   };
 }

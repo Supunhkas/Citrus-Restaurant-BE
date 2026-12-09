@@ -76,6 +76,16 @@ export class SettingsService implements OnModuleInit {
     const b = doc.buffet ?? d.buffet;
     const r = { ...d.reservations, ...(doc.reservations ?? {}) };
     const n = { ...d.notices, ...(doc.notices ?? {}) };
+    // Older documents predate these sections — fall back to the defaults.
+    // Only known keys are copied so a stray stored field can never be echoed
+    // back to the admin form and rejected by forbidNonWhitelisted on save.
+    const pick = <T extends object>(base: T, stored: any): T => {
+      const out: any = {};
+      for (const k of Object.keys(base)) {
+        out[k] = typeof stored?.[k] === 'string' ? stored[k] : (base as any)[k];
+      }
+      return out as T;
+    };
     return {
       openingHours: [...(doc.openingHours ?? d.openingHours)]
         .map((h: any) => ({
@@ -120,6 +130,13 @@ export class SettingsService implements OnModuleInit {
         pickupPayment: n.pickupPayment ?? '',
         reservationPolicies: n.reservationPolicies ?? [],
       },
+      contact: pick(d.contact, doc.contact),
+      links: pick(d.links, doc.links),
+      platforms: {
+        doordash: pick(d.platforms.doordash, doc.platforms?.doordash),
+        ubereats: pick(d.platforms.ubereats, doc.platforms?.ubereats),
+        google: pick(d.platforms.google, doc.platforms?.google),
+      },
     };
   }
 
@@ -154,6 +171,9 @@ export class SettingsService implements OnModuleInit {
       'reservations',
       'pickup',
       'notices',
+      'contact',
+      'links',
+      'platforms',
     ] as const) {
       if (dto[key] !== undefined) $set[key] = dto[key];
     }

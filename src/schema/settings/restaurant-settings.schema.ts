@@ -3,9 +3,12 @@ import { HydratedDocument, Schema as MongooseSchema } from 'mongoose';
 import type {
   BuffetSettings,
   ClosedDate,
+  ContactSettings,
   DayHours,
+  LinkSettings,
   NoticeSettings,
   PickupSettings,
+  PlatformSettings,
   ReservationSettings,
 } from '../../modules/settings/settings.types';
 
@@ -38,6 +41,17 @@ export class RestaurantSettings {
 
   @Prop({ type: MongooseSchema.Types.Mixed, required: true })
   notices: NoticeSettings;
+
+  // Added later than the sections above, so older documents don't have them;
+  // SettingsService.toData fills in defaults for anything missing.
+  @Prop({ type: MongooseSchema.Types.Mixed })
+  contact?: ContactSettings;
+
+  @Prop({ type: MongooseSchema.Types.Mixed })
+  links?: LinkSettings;
+
+  @Prop({ type: MongooseSchema.Types.Mixed })
+  platforms?: PlatformSettings;
 
   @Prop({ type: String, default: null })
   updatedBy: string | null;

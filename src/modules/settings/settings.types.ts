@@ -61,6 +61,41 @@ export interface NoticeSettings {
   reservationPolicies: string[];
 }
 
+export interface ContactSettings {
+  /** Display format, e.g. "(03) 9999 9999". The tel: link is derived from it. */
+  phone: string;
+  email: string;
+  street: string;
+  suburb: string;
+  state: string;
+  postcode: string;
+}
+
+/** Empty string = hide that link on the website. */
+export interface LinkSettings {
+  instagram: string;
+  facebook: string;
+  doordash: string;
+  ubereats: string;
+  googleReviews: string;
+  googleMaps: string;
+}
+
+export interface PlatformStat {
+  /** Free text so values like "4.7" are shown exactly as typed. */
+  rating: string;
+  /** Free text, e.g. "800+". */
+  reviews: string;
+  /** Delivery platforms only, e.g. "25-35 mins". */
+  deliveryTime: string;
+}
+
+export interface PlatformSettings {
+  doordash: PlatformStat;
+  ubereats: PlatformStat;
+  google: PlatformStat;
+}
+
 export interface RestaurantSettingsData {
   openingHours: DayHours[];
   closedDates: ClosedDate[];
@@ -68,4 +103,7 @@ export interface RestaurantSettingsData {
   reservations: ReservationSettings;
   pickup: PickupSettings;
   notices: NoticeSettings;
+  contact: ContactSettings;
+  links: LinkSettings;
+  platforms: PlatformSettings;
 }
