@@ -31,11 +31,9 @@ STRIPE_SECRET_KEY=sk_live_...
 STRIPE_WEBHOOK_SECRET=whsec_...
 STRIPE_CURRENCY=aud
 
-# Temporary payment bypass (remove once Stripe is live) — "true" skips Stripe
-# entirely and sends pickup orders / reservations straight to the admin
-# approve/reject queue instead. Anything else (or unset) keeps Stripe required.
-PICKUP_PAYMENT_BYPASS=false
-RESERVATION_PAYMENT_BYPASS=false
+# Online payment for pickup orders and reservation deposits is switched on/off
+# from the admin Settings page (stored in MongoDB), not by env vars. The old
+# PICKUP_PAYMENT_BYPASS / RESERVATION_PAYMENT_BYPASS vars are no longer read.
 
 # Frontend URL (for redirects)
 FRONTEND_URL=https://your-domain.com
@@ -51,11 +49,12 @@ THROTTLE_LIMIT=100
 AUTH_THROTTLE_TTL=60
 AUTH_THROTTLE_LIMIT=5
 
-# Reservations
-MAX_CAPACITY_PER_SLOT=40
-RESERVATION_DEPOSIT_THRESHOLD=5
+# Deposit seed defaults — only used the first time the restaurant_settings document
+# is created. Afterwards manage opening hours, buffet prices, deposits,
+# and capacity from Admin → Settings. ORDER_TAX_RATE (GST) stays env-only.
+RESERVATION_DEPOSIT_THRESHOLD=4
 RESERVATION_DEPOSIT_AMOUNT=30
-BUFFET_PRICE_PER_HEAD=35
+ORDER_TAX_RATE=0.1
 
 # Socket.io CORS
 ALLOWED_ORIGINS=https://your-domain.com

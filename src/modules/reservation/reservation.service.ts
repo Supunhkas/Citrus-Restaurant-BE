@@ -27,6 +27,7 @@ import { PaymentsService } from '../payments/payments.service';
 import { PaymentStatus } from '../../schema/reservation/reservation.schema';
 import { reservationEmailTemplates } from './reservation-email.template';
 import { EventBusService } from 'src/common/utils/event-bus.service';
+import { SettingsService } from '../settings/settings.service';
 
 @Injectable()
 export class ReservationService implements OnModuleInit {
@@ -45,6 +46,7 @@ export class ReservationService implements OnModuleInit {
     private readonly paymentsService: PaymentsService,
     private readonly configService: ConfigService,
     private readonly eventBusService: EventBusService,
+    private readonly settingsService: SettingsService,
   ) {}
 
   onModuleInit() {
@@ -91,34 +93,10 @@ export class ReservationService implements OnModuleInit {
     return this.configService.get<string>('app.name') || 'Citrus Restaurant';
   }
 
-  // These were previously hardcoded (guests > 4, $30) even though
-  // reservation.depositThreshold/depositAmount already exist in
-  // configuration.ts — an operator changing RESERVATION_DEPOSIT_THRESHOLD or
-  // RESERVATION_DEPOSIT_AMOUNT had no effect. Centralized here so
-  // createReservation and confirmReservation can't drift from each other.
-  private getDepositThreshold(): number {
-    return Number(
-      this.configService.get<number>('reservation.depositThreshold') ?? 4,
-    );
-  }
-
-  private getDepositAmount(): number {
-    return Number(
-      this.configService.get<number>('reservation.depositAmount') ?? 30,
-    );
-  }
-
-  // Same centralization principle as the two getters above, extended to the
-  // bypass flag: createReservation and confirmReservation both gate on
-  // "does this booking need a deposit" and must never drift from each other,
-  // or a >threshold reservation created while bypassed could pass creation
-  // but then be permanently rejected at confirmation time.
-  private requiresDeposit(guests: number): boolean {
-    const bypassed =
-      this.configService.get<boolean>('payments.reservationBypassEnabled') ??
-      false;
-    return !bypassed && guests > this.getDepositThreshold();
-  }
+  // Deposit on/off, threshold and amount, buffet prices, opening hours and
+  // capacity all come from the admin-editable RestaurantSettings document
+  // (SettingsService) rather than env vars, so the owner can change them
+  // without a redeploy.
 
   // Helper: Send Expo push notification to all admins
   private async notifyAdminsExpo(
@@ -169,9 +147,38 @@ export class ReservationService implements OnModuleInit {
       );
     }
 
-    // 2. Limit guests per reservation to 15
-    if (dto.guests > 15) {
-      throw new BadRequestException('Maximum guests per reservation is 15');
+    const settings = await this.settingsService.get();
+    const dateStr =
+      typeof dto.reservationDate === 'string'
+        ? dto.reservationDate
+        : new Date(dto.reservationDate).toISOString();
+
+    // 1b. Must fall on an open day, inside a session's booking window
+    const bookable = await this.settingsService.isBookable(
+      dateStr,
+      dto.reservationTime,
+    );
+    if (bookable.ok === false) {
+      throw new BadRequestException(bookable.reason);
+    }
+
+    // 1c. Not further ahead than the advance-booking window
+    const maxDate = new Date(now);
+    maxDate.setUTCDate(
+      maxDate.getUTCDate() + settings.reservations.advanceBookingDays,
+    );
+    if (reservationDate > maxDate) {
+      throw new BadRequestException(
+        `Reservations can only be made up to ${settings.reservations.advanceBookingDays} days in advance`,
+      );
+    }
+
+    // 2. Limit guests per reservation
+    const maxGuests = settings.reservations.maxGuests;
+    if (dto.guests > maxGuests) {
+      throw new BadRequestException(
+        `Maximum guests per reservation is ${maxGuests}`,
+      );
     }
 
     // 3. Prevent duplicate active reservations for same email/date/time
@@ -201,8 +208,8 @@ export class ReservationService implements OnModuleInit {
       );
     }
 
-    // 4. Capacity Check (Max 40 guests per time slot)
-    const MAX_CAPACITY = 40;
+    // 4. Capacity Check (max guests per time slot, from settings)
+    const MAX_CAPACITY = settings.reservations.maxCapacityPerSlot;
     const currentBookings = await this.reservationModel.aggregate([
       {
         $match: {
@@ -242,13 +249,14 @@ export class ReservationService implements OnModuleInit {
     const reservationId = `RES-${seq.toString().padStart(6, '0')}`;
     const reservationType = dto.type ?? ReservationType.STANDARD;
 
-    // Compute buffet pricing when applicable
-    const BUFFET_PRICE_PER_HEAD = Number(
-      this.configService.get<number>('reservation.buffetPricePerHead') ?? 35,
-    );
+    // Compute buffet pricing when applicable (day/session overrides, e.g.
+    // Saturday dinner, come from settings)
     const pricePerPerson =
       reservationType === ReservationType.BUFFET
-        ? BUFFET_PRICE_PER_HEAD
+        ? await this.settingsService.getBuffetPrice(
+            dateStr,
+            dto.reservationTime,
+          )
         : undefined;
     const buffetTotal =
       pricePerPerson !== undefined ? dto.guests * pricePerPerson : undefined;
@@ -268,8 +276,10 @@ export class ReservationService implements OnModuleInit {
 
     // Both types require a deposit above the configured guest threshold;
     // below it, no payment is needed.
-    const requiresPayment = this.requiresDeposit(reservation.guests);
-    const paymentAmount = this.getDepositAmount();
+    const requiresPayment = await this.settingsService.requiresDeposit(
+      reservation.guests,
+    );
+    const paymentAmount = settings.reservations.depositAmount;
 
     if (requiresPayment) {
       const session = await this.paymentsService.createCheckoutSession(
@@ -352,10 +362,13 @@ export class ReservationService implements OnModuleInit {
       throw new ConflictException('Reservation is not pending');
     }
 
-    // Extra safety: guests above the deposit threshold must have completed payment
+    // Extra safety: a reservation that was charged a deposit at creation must
+    // have completed payment. Decided from the reservation itself, not the
+    // current settings, so an admin toggling deposits on/off can't strand
+    // reservations created under the other setting.
     if (
-      this.requiresDeposit(reservation.guests) &&
-      reservation.paymentStatus !== PaymentStatus.COMPLETED
+      reservation.paymentStatus === PaymentStatus.PENDING ||
+      reservation.paymentStatus === PaymentStatus.FAILED
     ) {
       throw new ConflictException(
         'Deposit payment required before confirming reservation',

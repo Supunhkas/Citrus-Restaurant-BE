@@ -15,7 +15,8 @@ export class MenuItem {
   @Prop({ required: true, trim: true })
   name: string;
 
-  @Prop({ required: true, trim: true })
+  // Optional — empty string when the admin leaves it blank.
+  @Prop({ trim: true, default: '' })
   description: string;
 
   // Stored as a number (e.g. 16.95) — formatted on the frontend.
@@ -42,6 +43,14 @@ export class MenuItem {
   @Prop({ default: false })
   featured: boolean;
 
+  // Combo deal (e.g. takeaway combo). Sold like a normal item at its own price;
+  // comboIncludes lists what is in the bundle, one entry per line.
+  @Prop({ default: false })
+  isCombo: boolean;
+
+  @Prop({ type: [String], default: [] })
+  comboIncludes: string[];
+
   // Admin can take an item off the menu without deleting it.
   @Prop({ default: true })
   isAvailable: boolean;
@@ -56,4 +65,5 @@ export const MenuItemSchema = SchemaFactory.createForClass(MenuItem);
 // Indexes that power the public list endpoint filters
 MenuItemSchema.index({ category: 1, isAvailable: 1 });
 MenuItemSchema.index({ featured: 1, isAvailable: 1 });
+MenuItemSchema.index({ isCombo: 1, isAvailable: 1 });
 MenuItemSchema.index({ name: 'text', description: 'text' });

@@ -5,6 +5,7 @@ import {
   IsOptional,
   IsBoolean,
   IsArray,
+  ArrayMaxSize,
   IsIn,
   Min,
 } from 'class-validator';
@@ -23,9 +24,10 @@ export class CreateMenuItemDto {
   @IsNotEmpty()
   name: string;
 
+  // Optional — an item can be listed with just a name, price and category.
+  @IsOptional()
   @IsString()
-  @IsNotEmpty()
-  description: string;
+  description?: string;
 
   @IsNumber()
   @Min(0)
@@ -59,6 +61,17 @@ export class CreateMenuItemDto {
   @IsOptional()
   @IsBoolean()
   featured?: boolean;
+
+  // Combo deal flag + the list of what the combo includes.
+  @IsOptional()
+  @IsBoolean()
+  isCombo?: boolean;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(30)
+  @IsString({ each: true })
+  comboIncludes?: string[];
 
   @IsOptional()
   @IsBoolean()

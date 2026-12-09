@@ -61,9 +61,11 @@ export class CreateReservationDto {
   })
   reservationTime: string;
 
+  // Hard ceiling only; the real per-booking limit is settings.reservations.maxGuests
+  // (Admin → Settings), enforced in ReservationService.createReservation.
   @IsNumber()
   @Min(1)
-  @Max(15)
+  @Max(200)
   guests: number;
 
   @IsOptional()
